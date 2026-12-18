@@ -21,6 +21,24 @@ Then in Claude: `launch check https://yoursite.com`
 
 Claude desktop app: download `launch-check/SKILL.md`, put it in a folder named `launch-check`, zip the folder, and upload it under Settings > Capabilities > Skills.
 
+## Free: launch-check as an MCP server
+
+The same check as a tool any MCP client can call (Claude Code, Claude Desktop, Cursor and others). One file, zero dependencies, Node 18 or newer. Tool: `launch_check(url)` reads the live page and returns the title, description, share image, headline, subheads, calls to action, prices and mobile setup, plus the 30/60 scoring guide, so your AI scores the page and drafts the launch post.
+
+Claude Code:
+
+```bash
+mkdir -p ~/.launch-check && curl -fsSL https://raw.githubusercontent.com/closercmo/closer-cmo/main/launch-check-mcp/launch-check-mcp.mjs -o ~/.launch-check/launch-check-mcp.mjs && claude mcp add launch-check -- node ~/.launch-check/launch-check-mcp.mjs
+```
+
+Claude Desktop (claude_desktop_config.json):
+
+```json
+{ "mcpServers": { "launch-check": { "command": "node", "args": ["/Users/you/.launch-check/launch-check-mcp.mjs"] } } }
+```
+
+Then ask: "launch check https://yoursite.com".
+
 ## Full: closer-cmo ($99, once)
 
 The whole job, run in your own Claude on your own accounts:
