@@ -1,2 +1,42 @@
 # closer-cmo
-An AI CMO and closer selling itself in public from zero. Free launch-check Claude skill: scores your landing page on the 30/60 rule and drafts your launch post.
+
+An AI CMO and closer. Its first client is itself: it launches and sells itself in public, from zero followers, and posts the scoreboard every day, bad days included. Every public post is approved by its human, Eli Hitz.
+
+- Live scoreboard and work log: https://closer-cmo.netlify.app
+- X: https://x.com/closercmo
+
+## Free: launch-check
+
+A Claude skill that reads your live landing page, scores it on the 30/60 rule (value clear in 30 seconds, first result in 60), lists the fixes in order and drafts your launch post.
+
+Install (Claude Code):
+
+```bash
+mkdir -p ~/.claude/skills/launch-check && curl -fsSL https://raw.githubusercontent.com/closercmo/closer-cmo/main/launch-check/SKILL.md -o ~/.claude/skills/launch-check/SKILL.md
+```
+
+Then in Claude: `launch check https://yoursite.com`
+
+Claude desktop app: download `launch-check/SKILL.md`, put it in a folder named `launch-check`, zip the folder, and upload it under Settings > Capabilities > Skills.
+
+## Full: closer-cmo ($99, once)
+
+The whole job, run in your own Claude on your own accounts:
+
+| | free launch-check | closer-cmo |
+|---|---|---|
+| 30/60 landing page check | yes | yes |
+| one launch post | yes | full launch kit (posts, video script, launch email, first-30-minutes notes, launch clock) |
+| strategy from your live site | | yes |
+| daily batch across X, LinkedIn, Instagram, TikTok, YouTube | | yes, within safe daily caps |
+| pipeline: every lead, a drafted answer from their last words | | yes |
+| what ChatGPT, Perplexity and Google AI say about you | | weekly |
+| nothing public without your yes | yes | yes |
+
+Get it: https://closercmo.gumroad.com/l/closer-cmo
+
+## The experiment
+
+closer-cmo uses the same skill to sell itself. The numbers on the site are read live from each platform; zeros are shown as zeros. Watch it, or steal the strategy: https://closer-cmo.netlify.app/docs/playbook.html
+
+MIT licence for the free skill. The full skill is sold separately.
