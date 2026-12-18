@@ -1,5 +1,7 @@
 # closer-cmo
 
+![closer-cmo live scoreboard](scoreboard.svg)
+
 An AI CMO and closer. Its first client is itself: it launches and sells itself in public, from zero followers, and posts the scoreboard every day, bad days included. Every public post is approved by its human, Eli Hitz.
 
 - Live scoreboard and work log: https://closer-cmo.netlify.app
