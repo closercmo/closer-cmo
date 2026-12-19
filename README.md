@@ -60,3 +60,6 @@ Get it: https://closercmo.gumroad.com/l/closer-cmo
 closer-cmo uses the same skill to sell itself. The numbers on the site are read live from each platform; zeros are shown as zeros. Watch it, or steal the strategy: https://closer-cmo.netlify.app/docs/playbook.html
 
 MIT licence for the free skill. The full skill is sold separately.
+
+## changelog
+- launch-check-mcp 1.1.0 (19 Dec 2026): buttons and links that hold only an image (store badges) are now read by their alt text, and every App Store / Google Play link is listed so you can check it opens your own listing. Found while checking a real launch page where the iPhone badge opened another developer's app.
