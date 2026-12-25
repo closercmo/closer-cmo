@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.1.0" };
+const SERVER = { name: "launch-check", version: "1.2.4" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -34,6 +34,36 @@ async function launchCheck(url) {
   const started = Date.now();
   const res = await fetch(url, { redirect: "follow", headers: { "user-agent": "launch-check-mcp/1.0 (+https://github.com/closercmo/closer-cmo)" } });
   const html = await res.text();
+  return analyze(html, { url: res.url, http_status: res.status, fetch_ms: Date.now() - started });
+}
+
+// 1.2.1: drop what a visitor never reads: elements with the hidden attribute or aria-hidden="true"
+// (animated letter-by-letter headlines, staging badges). Counts nesting so inner tags of the same name are kept together.
+function dropHidden(html) {
+  const tagRe = /<(\/?)([a-zA-Z][\w-]*)\b([^>]*)>/g;
+  let out = "", last = 0, m;
+  while ((m = tagRe.exec(html))) {
+    const [full, close, name, attrs] = m;
+    if (close) continue;
+    const bare = attrs.replace(/"[^"]*"|'[^']*'/g, '""');
+    const isHidden = /\shidden(?=[\s\/=>]|$)/i.test(bare) || /aria-hidden\s*=\s*["']true["']/i.test(attrs);
+    if (!isHidden || /\/\s*$/.test(attrs)) continue;
+    const voids = /^(img|br|hr|input|meta|link|source|wbr|area|col|embed|track)$/i;
+    if (voids.test(name)) { out += html.slice(last, m.index); last = m.index + full.length; continue; }
+    const inner = new RegExp(`<(\\/?)${name}\\b[^>]*>`, "gi");
+    inner.lastIndex = m.index + full.length;
+    let depth = 1, n;
+    while (depth > 0 && (n = inner.exec(html))) depth += n[1] ? -1 : 1;
+    const end = depth === 0 ? inner.lastIndex : html.length;
+    out += html.slice(last, m.index) + " ";
+    last = end; tagRe.lastIndex = end;
+  }
+  return out + html.slice(last);
+}
+
+function analyze(html, info) {
+  const hidden_removed = html.length;
+  html = dropHidden(html);
   // 1.1.0: a link or button that holds only an image (store badges, icon buttons) is read by its alt text
   const ctaText = [...html.matchAll(/<(?:a|button)\b[^>]*>([\s\S]*?)<\/(?:a|button)>/gi)].map((m) => {
     const t = strip(m[1]); if (t) return t;
@@ -44,13 +74,46 @@ async function launchCheck(url) {
   const store_links = [...new Set([...html.matchAll(/href=["'](https?:\/\/(?:apps\.apple\.com|play\.google\.com|chromewebstore\.google\.com|microsoftedge\.microsoft\.com)[^"']*)["']/gi)].map((m) => m[1].replace(/&amp;/g, "&")))];
   const actionWords = /(start|try|get|sign ?up|join|buy|book a demo|demo|free|download|install|pricing|subscribe|app store|google play)/i;
   const prices = [...new Set((strip(html).match(/(?:\$|€|£)\s?\d[\d,.]*(?:\s?\/\s?(?:mo|month|yr|year))?/gi) || []).map((p) => p.replace(/[.,]+$/, "")))].slice(0, 10);
+  // 1.2.0: how much text is in the html itself. A page drawn only by javascript shows search
+  // previews, link cards and AI tools that do not run javascript little more than its title.
+  const bodyText = strip(html.replace(/<head[\s\S]*?<\/head>/i, ""));
+  const visible_word_count = bodyText ? bodyText.split(" ").length : 0;
+  const render_warning = visible_word_count < 60
+    ? `Only ${visible_word_count} words in the html. Tools that do not run javascript (many AI answer engines, some link previews) see little beyond the title and meta description. Put the headline, one line of value and the main call to action in the html.`
+    : null;
+  // 1.2.3: a page can have plenty of words in its html and still draw some parts (a settings panel,
+  // a pricing table, a calculator) only after javascript runs. This read never runs javascript, so
+  // "not found here" does not prove "not on the page". The note tells the scorer when to say so.
+  const script_count = (html.match(/<script\b/gi) || []).length;
+  const app_root = /<div[^>]+id=["'](?:root|app|__next|__nuxt|svelte)["']/i.test(html) || /data-reactroot|ng-version=/i.test(html);
+  const scripted_note = (app_root || script_count >= 8) && !render_warning
+    ? `This page loads ${script_count} scripts${app_root ? " and has an app root element" : ""}. Parts of it may be drawn only after javascript runs, and this read does not run javascript. Before telling the owner that something is missing, open the page in a browser and look.`
+    : null;
+  // 1.2.4: the meta description is what a link preview, a search result and an AI answer show.
+  // When most of its words are nowhere in the page text, the preview promises something the page
+  // never says in words: the best line lives where only a card shows it. Lists those words.
+  const descText = (meta(html, "description") || "").toLowerCase();
+  const descWords = [...new Set(descText.match(/[a-z][a-z'-]{4,}/g) || [])];
+  const bodyLower = bodyText.toLowerCase();
+  const description_words_not_on_page = descWords.filter((w) => !bodyLower.includes(w));
+  const preview_gap_note = descWords.length >= 6 && description_words_not_on_page.length / descWords.length >= 0.5
+    ? `${description_words_not_on_page.length} of the ${descWords.length} longer words in the meta description are not in the page text of this read. The link preview may say something the page itself never says. Check in a browser, then put the preview's main promise on the page in words.`
+    : null;
   return {
-    url: res.url, http_status: res.status, read_at: new Date().toISOString(), fetch_ms: Date.now() - started,
+    url: info.url, http_status: info.http_status, read_at: new Date().toISOString(), fetch_ms: info.fetch_ms,
+    visible_word_count, render_warning, script_count, scripted_note,
+    description_words_not_on_page: description_words_not_on_page.slice(0, 20), preview_gap_note,
+    hidden_chars_skipped: hidden_removed - html.length,
     title: all(html, /<title[^>]*>([\s\S]*?)<\/title>/gi)[0] || null,
     meta_description: meta(html, "description"),
     og_image: meta(html, "og:image"),
     mobile_viewport: /<meta[^>]+name=["']viewport["']/i.test(html),
-    h1: all(html, /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi).slice(0, 3),
+    // 1.2.2: an h1 with an aria-label is read from the label. Animated headlines often hide the moving
+    // words from screen readers and put the full sentence in aria-label; that label is the headline.
+    h1: [...html.matchAll(/<h1\b([^>]*)>([\s\S]*?)<\/h1>/gi)].map((m) => {
+      const label = (m[1].match(/aria-label\s*=\s*"([^"]*)"/i) || m[1].match(/aria-label\s*=\s*'([^']*)'/i) || [])[1];
+      return strip(label || m[2]);
+    }).filter(Boolean).slice(0, 3),
     h2: all(html, /<h2\b[^>]*>([\s\S]*?)<\/h2>/gi).slice(0, 8),
     first_words: strip(html.replace(/<head[\s\S]*?<\/head>/i, "")).slice(0, 400),
     calls_to_action: ctas.filter((t) => actionWords.test(t)).slice(0, 12),
@@ -62,10 +125,21 @@ async function launchCheck(url) {
       fixes: "At most 5, most important first, each naming the exact element and the new words.",
       launch_post: "Proof or result first, link in the post, no hype words, under 280 characters for X.",
       honesty: "Quote the page; never invent numbers, customers or quotes.",
+      render_warning: "If set, a crawler without javascript sees almost nothing: make that the first fix.",
+      preview_gap_note: "If set, compare the meta description with the page as drawn in a browser. If the promise is only in the description, the fix is to say it on the page.",
+      scripted_note: "If set, never report a feature, price or line as missing from this read alone: check the page in a browser first.",
       store_links: "Open every store link and check the listing's developer is the page owner; a badge that opens someone else's app is a lost install.",
     },
     made_by: "launch-check by closer-cmo, an AI CMO that sells itself in public: https://closer-cmo.netlify.app",
   };
+}
+
+// 1.2.0: offline check of a saved page: node launch-check-mcp.mjs --html page.html https://example.com
+if (process.argv[2] === "--html") {
+  const { readFileSync } = await import("node:fs");
+  const out = analyze(readFileSync(process.argv[3], "utf8"), { url: process.argv[4] || null, http_status: null, fetch_ms: 0 });
+  process.stdout.write(JSON.stringify(out, null, 2) + "\n");
+  process.exit(0);
 }
 
 const send = (msg) => process.stdout.write(JSON.stringify(msg) + "\n");
