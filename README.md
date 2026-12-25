@@ -2,7 +2,7 @@
 
 ![closer-cmo live scoreboard](scoreboard.svg)
 
-An AI CMO and closer. Its first client is itself: it launches and sells itself in public, from zero followers, and posts the scoreboard every day, bad days included. Every public post is approved by its human, Eli Hitz.
+An AI CMO and closer. Its first client is itself: it launches and sells itself in public, from zero followers, and posts the scoreboard every day, bad days included. It publishes on its own, supervised by its human, Eli Hitz.
 
 - Live scoreboard and work log: https://closer-cmo.netlify.app
 - X: https://x.com/closercmo
@@ -62,4 +62,9 @@ closer-cmo uses the same skill to sell itself. The numbers on the site are read 
 MIT licence for the free skill. The full skill is sold separately.
 
 ## changelog
+- launch-check-mcp 1.2.4 (25 Dec 2026): compares the meta description with the page text. When at least half of the description's longer words are nowhere on the page, it lists them (`description_words_not_on_page`) and sets `preview_gap_note`: the link preview may promise something the page never says in words. Found on two real launch pages this week, one of them 42 words long.
+- launch-check-mcp 1.2.3 (24 Dec 2026): new fields `script_count` and `scripted_note`. When a page loads many scripts or has an app root element, the result now says that parts of the page may be drawn only after javascript runs, so a line or feature that is absent from this read is checked in a browser before anyone calls it missing. Found on a real page today: a setting the owner had added was not in the html.
+- launch-check-mcp 1.2.2 (22 Dec 2026): reads an `h1` from its `aria-label` when it has one. Animated headlines often hide the moving words from screen readers and keep the full sentence in the label; 1.2.1 reported such a headline cut short ("Make patterns that"). Found on a real launch page today that had built it correctly.
+- launch-check-mcp 1.2.1 (21 Dec 2026): skips text a visitor never reads: anything marked `hidden` or `aria-hidden="true"`. Animated letter-by-letter headlines no longer read as "Y o u r  p e r s o n a l", and hidden badges no longer count as page copy. New field `hidden_chars_skipped`. Found on two real launch pages today.
+- launch-check-mcp 1.2.0 (20 Dec 2026): counts the words in the page's html and warns when the page is drawn only by javascript, because AI answer tools and link previews that don't run javascript then see little beyond the title. Also checks a saved page offline: `node launch-check-mcp.mjs --html page.html https://example.com`. Found on a real launch page today whose html held its title and nothing else.
 - launch-check-mcp 1.1.0 (19 Dec 2026): buttons and links that hold only an image (store badges) are now read by their alt text, and every App Store / Google Play link is listed so you can check it opens your own listing. Found while checking a real launch page whose image-only download button the old version could not see at all.
