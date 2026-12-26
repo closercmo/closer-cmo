@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.4" };
+const SERVER = { name: "launch-check", version: "1.2.5" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -24,9 +24,13 @@ const strip = (s) => s.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<sty
   .replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const all = (html, re) => [...html.matchAll(re)].map((m) => strip(m[1])).filter(Boolean);
 const meta = (html, key) => {
-  const re = new RegExp(`<meta[^>]+(?:name|property)=["']${key}["'][^>]*content=["']([^"']*)["']`, "i");
-  const re2 = new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:name|property)=["']${key}["']`, "i");
-  return (html.match(re) || html.match(re2) || [])[1] || null;
+  // 1.2.5: read each meta tag attribute by attribute, so a value like "That's Easier" is not cut at the apostrophe.
+  for (const tag of html.match(/<meta\b[^>]{0,2000}>/gi) || []) {
+    const attrs = {};
+    for (const m of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[m[1].toLowerCase()] = m[2] !== undefined ? m[2] : m[3];
+    if ((attrs.name || attrs.property || "").toLowerCase() === key.toLowerCase() && attrs.content != null) return attrs.content;
+  }
+  return null;
 };
 
 async function launchCheck(url) {
