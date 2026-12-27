@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.5" };
+const SERVER = { name: "launch-check", version: "1.2.6" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -51,7 +51,11 @@ function dropHidden(html) {
     if (close) continue;
     const bare = attrs.replace(/"[^"]*"|'[^']*'/g, '""');
     const isHidden = /\shidden(?=[\s\/=>]|$)/i.test(bare) || /aria-hidden\s*=\s*["']true["']/i.test(attrs);
-    if (!isHidden || /\/\s*$/.test(attrs)) continue;
+    // 1.2.6: React and Next.js stream a page's real content inside <div hidden id="S:0"> and a small
+    // inline script moves it into view. A visitor reads it, so it is kept. 1.2.5 dropped it and
+    // reported "0 words" for a page with a full hero.
+    const isStreamSegment = /\sid\s*=\s*["']S:[0-9a-f]+["']/i.test(attrs);
+    if (!isHidden || isStreamSegment || /\/\s*$/.test(attrs)) continue;
     const voids = /^(img|br|hr|input|meta|link|source|wbr|area|col|embed|track)$/i;
     if (voids.test(name)) { out += html.slice(last, m.index); last = m.index + full.length; continue; }
     const inner = new RegExp(`<(\\/?)${name}\\b[^>]*>`, "gi");
