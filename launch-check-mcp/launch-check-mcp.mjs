@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.6" };
+const SERVER = { name: "launch-check", version: "1.2.7" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -71,6 +71,11 @@ function dropHidden(html) {
 
 function analyze(html, info) {
   const hidden_removed = html.length;
+  // 1.2.7: html comments are never drawn, so they are removed first. A developer note that names a
+  // tag (for example "it lived inside <header>, which carries ...") was cut at that tag by the reader
+  // and its second half was counted as page text: it showed up in first_words and in the word count.
+  // Comments inside <script> and <style> are left alone; those blocks are removed whole later.
+  html = html.replace(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)|<!--[\s\S]*?-->/gi, (m, keep) => keep || " ");
   html = dropHidden(html);
   // 1.1.0: a link or button that holds only an image (store badges, icon buttons) is read by its alt text
   const ctaText = [...html.matchAll(/<(?:a|button)\b[^>]*>([\s\S]*?)<\/(?:a|button)>/gi)].map((m) => {
