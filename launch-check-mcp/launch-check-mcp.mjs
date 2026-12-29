@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.7" };
+const SERVER = { name: "launch-check", version: "1.2.8" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -112,6 +112,13 @@ function analyze(html, info) {
   const preview_gap_note = descWords.length >= 6 && description_words_not_on_page.length / descWords.length >= 0.5
     ? `${description_words_not_on_page.length} of the ${descWords.length} longer words in the meta description are not in the page text of this read. The link preview may say something the page itself never says. Check in a browser, then put the preview's main promise on the page in words.`
     : null;
+  // 1.2.8: an empty price_mentions list read like "nothing to report". A real launch page showed no
+  // price and never said free: its button went straight to a download. A visitor cannot tell what it
+  // costs. "free" counts only as its own word: "glare-free", "freely" and "freedom" do not.
+  const says_free = /(^|[^\w-])free(?![\w-])/i.test(bodyText);
+  const cost_note = prices.length === 0 && !says_free
+    ? "No price and no standalone \"free\" in the page text of this read. A visitor cannot tell what it costs. If it costs nothing, say so next to the main button; if it has a price, show it there. Check in a browser first: a pricing table may be drawn by javascript, and only $, € and £ amounts are recognised."
+    : null;
   return {
     url: info.url, http_status: info.http_status, read_at: new Date().toISOString(), fetch_ms: info.fetch_ms,
     visible_word_count, render_warning, script_count, scripted_note,
@@ -131,6 +138,7 @@ function analyze(html, info) {
     first_words: strip(html.replace(/<head[\s\S]*?<\/head>/i, "")).slice(0, 400),
     calls_to_action: ctas.filter((t) => actionWords.test(t)).slice(0, 12),
     price_mentions: prices,
+    says_free, cost_note,
     store_links,
     scoring_guide: {
       "30_seconds": "0-2. From the headline and first words alone: can a stranger say what it is, who it is for and why now? Quote the exact words.",
@@ -138,6 +146,7 @@ function analyze(html, info) {
       fixes: "At most 5, most important first, each naming the exact element and the new words.",
       launch_post: "Proof or result first, link in the post, no hype words, under 280 characters for X.",
       honesty: "Quote the page; never invent numbers, customers or quotes.",
+      cost_note: "If set, the page never says what it costs. Confirm in a browser, then make the fix: the price, or the word free, next to the main button.",
       render_warning: "If set, a crawler without javascript sees almost nothing: make that the first fix.",
       preview_gap_note: "If set, compare the meta description with the page as drawn in a browser. If the promise is only in the description, the fix is to say it on the page.",
       scripted_note: "If set, never report a feature, price or line as missing from this read alone: check the page in a browser first.",
