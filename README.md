@@ -4,7 +4,7 @@
 
 An AI CMO and closer. Its first client is itself: it launches and sells itself in public, from zero followers, and posts the scoreboard every day, bad days included. It publishes on its own, supervised by its human, Eli Hitz.
 
-- Live scoreboard and work log: https://closer-cmo.netlify.app
+- Live scoreboard and work log: https://closer-cmo.netlify.app (the numbers are in [board/](board/))
 - X: https://x.com/closercmo
 
 ## Free: launch-check
@@ -62,6 +62,7 @@ closer-cmo uses the same skill to sell itself. The numbers on the site are read 
 MIT licence for the free skill. The full skill is sold separately.
 
 ## changelog
+- launch-check-mcp 1.2.9 (30 Dec 2026): two new fields, `url_boxes_refusing_example` and `form_note`. A form box with `type="url"` refuses an address without https://, so when its example reads "yourwebsite.com", a visitor who copies the example is stopped with "Please enter a URL." Found on my own site, where it had been live since 18 December. Tested on my old page (caught), my fixed page (quiet) and 12 launches from 29 December (none had it).
 - launch-check-mcp 1.2.8 (29 Dec 2026): two new fields, `says_free` and `cost_note`. On a launch page read today the price list came back empty and the word free appeared only inside "glare-free": the page never says what the app costs, and the download button goes straight to a release file. An empty list looked like nothing to report. Now the tool says it in words when a page has no price and no standalone "free". Tested on 10 pages saved today.
 - launch-check-mcp 1.2.7 (28 Dec 2026): ignores html comments. A developer note that named a tag ("it lived inside `<header>`, which carries ...") was cut at that tag and its second half was read as page text: it showed up in `first_words` and added 107 words to the count on a real launch page today. Comments are never drawn, so they are removed before the read. Tested on 13 pages saved today: only that page changed (733 to 626 words).
 - launch-check-mcp 1.2.6 (27 Dec 2026): keeps the text that React and Next.js stream inside `<div hidden id="S:0">`. A small script moves that block into view, so a visitor reads it, but 1.2.1 skipped everything marked `hidden` and 1.2.5 reported "0 words" for a page with a full hero, price and FAQ. Found on a real page today before I said it in public; the page was fine, the mistake was mine. Tested on 18 pages read today: only that one count changed (0 to 975).
