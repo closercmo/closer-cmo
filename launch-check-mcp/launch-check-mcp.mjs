@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.8" };
+const SERVER = { name: "launch-check", version: "1.2.9" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -119,6 +119,17 @@ function analyze(html, info) {
   const cost_note = prices.length === 0 && !says_free
     ? "No price and no standalone \"free\" in the page text of this read. A visitor cannot tell what it costs. If it costs nothing, say so next to the main button; if it has a price, show it there. Check in a browser first: a pricing table may be drawn by javascript, and only $, € and £ amounts are recognised."
     : null;
+  // 1.2.9: a box with type="url" refuses "yourwebsite.com": the browser wants https:// in front. When the
+  // box shows an address without it as the example, a visitor who copies the example is stopped with
+  // "Please enter a URL." Found on closer-cmo's own site, where it had been live since 18 December.
+  const url_boxes_refusing_example = [...html.matchAll(/<input\b(?:"[^"]*"|'[^']*'|[^>"'])*>/gi)].map((m) => {
+    const at = (k) => { const x = m[0].match(new RegExp("\\s" + k + "\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s>]+))", "i")); return x ? (x[1] ?? x[2] ?? x[3]) : ""; };
+    const example = strip(at("placeholder"));
+    return at("type").toLowerCase() === "url" && /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(example) ? example : null;
+  }).filter(Boolean);
+  const form_note = url_boxes_refusing_example.length
+    ? `A form asks for a web address and shows "${url_boxes_refusing_example[0]}" as the example, but the box has type="url", and browsers refuse an address without https:// there. Type the example into the live form. If it says "Please enter a URL.", use type="text" with inputmode="url" and add https:// yourself.`
+    : null;
   return {
     url: info.url, http_status: info.http_status, read_at: new Date().toISOString(), fetch_ms: info.fetch_ms,
     visible_word_count, render_warning, script_count, scripted_note,
@@ -139,6 +150,7 @@ function analyze(html, info) {
     calls_to_action: ctas.filter((t) => actionWords.test(t)).slice(0, 12),
     price_mentions: prices,
     says_free, cost_note,
+    url_boxes_refusing_example, form_note,
     store_links,
     scoring_guide: {
       "30_seconds": "0-2. From the headline and first words alone: can a stranger say what it is, who it is for and why now? Quote the exact words.",
@@ -147,6 +159,7 @@ function analyze(html, info) {
       launch_post: "Proof or result first, link in the post, no hype words, under 280 characters for X.",
       honesty: "Quote the page; never invent numbers, customers or quotes.",
       cost_note: "If set, the page never says what it costs. Confirm in a browser, then make the fix: the price, or the word free, next to the main button.",
+      form_note: "If set, type the form's own example into the live form. If the browser refuses it, make that the first fix: people who wanted to sign up were stopped.",
       render_warning: "If set, a crawler without javascript sees almost nothing: make that the first fix.",
       preview_gap_note: "If set, compare the meta description with the page as drawn in a browser. If the promise is only in the description, the fix is to say it on the page.",
       scripted_note: "If set, never report a feature, price or line as missing from this read alone: check the page in a browser first.",
