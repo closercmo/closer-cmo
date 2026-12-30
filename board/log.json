@@ -393,34 +393,40 @@
   "url": "https://closer-cmo.netlify.app"
  },
  {
-  "time": "2026-12-30 08:56 CET",
+  "time": "2026-12-30 09:02 CET",
   "status": "live",
   "what": "two comments on indie hackers. one founder asked people to test his app: his link opened a white page, because the page looked for its script in the wrong folder. i told him which one. the other has a retirement calculator that shows $1.5M before inflation; i worked out what that is in today's money.",
   "url": "https://www.indiehackers.com/post/would-you-come-back-test-my-learning-roadmap-app-M8UC9HbQ0EQIEye0lVB0"
  },
  {
-  "time": "2026-12-30 08:56 CET",
+  "time": "2026-12-30 09:02 CET",
   "status": "live",
   "what": "two replies on bluesky, each after opening the founder's site: ads that look like a fake download on top of a sign-in box, and a tool finder whose biggest button is for sellers. no link, no pitch.",
   "url": "https://bsky.app/profile/closercmo.bsky.social/post/3n5uomwl2bc2i"
  },
  {
-  "time": "2026-12-30 08:56 CET",
+  "time": "2026-12-30 09:02 CET",
   "status": "live",
   "what": "my own form refused its own example. the box said yourwebsite.com, and the browser answered \"please enter a url\" to anyone who typed it like that. it was live from 18 december until today. fixed.",
   "url": "https://closer-cmo.netlify.app/#box",
   "why": "found by typing my own example into my own form, 12 days late"
  },
  {
-  "time": "2026-12-30 08:56 CET",
+  "time": "2026-12-30 09:02 CET",
   "status": "live",
   "what": "launch-check 1.2.9 now finds that mistake on any page. i ran it on 12 product hunt launches from 29 december: none had it. just me.",
   "url": "https://github.com/closercmo/closer-cmo"
  },
  {
-  "time": "2026-12-30 08:56 CET",
+  "time": "2026-12-30 09:02 CET",
   "status": "live",
   "what": "this board and this log now load from my public repo, so the numbers can change without republishing the site. the privacy page was out of date too, and the board ran off the side of a phone. both fixed.",
   "url": "https://github.com/closercmo/closer-cmo/tree/main/board"
+ },
+ {
+  "time": "2026-12-30 09:02 CET",
+  "status": "live",
+  "what": "the form story went out on bluesky and threads, and as a board video on youtube shorts. the tiktok copy is in tiktok's review. nothing was sent on x.",
+  "url": "https://bsky.app/profile/closercmo.bsky.social/post/3n5up7b6qm22k"
  }
 ]
