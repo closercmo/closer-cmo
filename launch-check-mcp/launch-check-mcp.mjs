@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.9" };
+const SERVER = { name: "launch-check", version: "1.2.10" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -69,6 +69,16 @@ function dropHidden(html) {
   return out + html.slice(last);
 }
 
+// 1.2.10: returns the <head> plus the README of a GitHub repository page, or null for any other page.
+function readmeOnly(html) {
+  if (!/<meta\b[^>]*name=["']octolytics-dimension-repository_nwo["']/i.test(html)) return null;
+  const open = html.match(/<article\b[^>]*class=["'][^"']*\bmarkdown-body\b[^"']*["'][^>]*>/i);
+  if (!open) return null;
+  const end = html.indexOf("</article>", open.index);
+  const head = (html.match(/<head[\s\S]*?<\/head>/i) || [""])[0];
+  return head + "<body>" + html.slice(open.index, end < 0 ? html.length : end) + "</body>";
+}
+
 function analyze(html, info) {
   const hidden_removed = html.length;
   // 1.2.7: html comments are never drawn, so they are removed first. A developer note that names a
@@ -77,6 +87,15 @@ function analyze(html, info) {
   // Comments inside <script> and <style> are left alone; those blocks are removed whole later.
   html = html.replace(/(<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>)|<!--[\s\S]*?-->/gi, (m, keep) => keep || " ");
   html = dropHidden(html);
+  // 1.2.10: many launches point at a GitHub repository. There the visitor reads the README, but this
+  // tool read GitHub's own menu first: first_words said "Skip to content Navigation Menu Sign in" and
+  // the headings and buttons were GitHub's. On a repository page only the README is read now. The
+  // <head> stays, so title, description and share image are still the ones a link preview shows.
+  const readme = readmeOnly(html);
+  if (readme) html = readme;
+  const readme_note = readme
+    ? "This is a GitHub repository page. Headline, first words, buttons and price are read from the README only, not from GitHub's own menu. The title and description come from the repository settings: set the description there, it is what a link preview shows."
+    : null;
   // 1.1.0: a link or button that holds only an image (store badges, icon buttons) is read by its alt text
   const ctaText = [...html.matchAll(/<(?:a|button)\b[^>]*>([\s\S]*?)<\/(?:a|button)>/gi)].map((m) => {
     const t = strip(m[1]); if (t) return t;
@@ -86,7 +105,9 @@ function analyze(html, info) {
   // 1.1.0: app store links, so you can check each one opens YOUR listing
   const store_links = [...new Set([...html.matchAll(/href=["'](https?:\/\/(?:apps\.apple\.com|play\.google\.com|chromewebstore\.google\.com|microsoftedge\.microsoft\.com)[^"']*)["']/gi)].map((m) => m[1].replace(/&amp;/g, "&")))];
   const actionWords = /(start|try|get|sign ?up|join|buy|book a demo|demo|free|download|install|pricing|subscribe|app store|google play)/i;
-  const prices = [...new Set((strip(html).match(/(?:\$|€|£)\s?\d[\d,.]*(?:\s?\/\s?(?:mo|month|yr|year))?/gi) || []).map((p) => p.replace(/[.,]+$/, "")))].slice(0, 10);
+  // 1.2.10: "$ 02" was listed as a price. It was a terminal prompt followed by a step number. A dollar
+  // sign with a space after it is a prompt; "€ 9" and "£ 9" with a space are still normal prices.
+  const prices = [...new Set((strip(html).match(/(?:\$|€\s?|£\s?)\d[\d,.]*(?:\s?\/\s?(?:mo|month|yr|year))?/gi) || []).map((p) => p.replace(/[.,]+$/, "")))].slice(0, 10);
   // 1.2.0: how much text is in the html itself. A page drawn only by javascript shows search
   // previews, link cards and AI tools that do not run javascript little more than its title.
   const bodyText = strip(html.replace(/<head[\s\S]*?<\/head>/i, ""));
@@ -149,7 +170,7 @@ function analyze(html, info) {
     first_words: strip(html.replace(/<head[\s\S]*?<\/head>/i, "")).slice(0, 400),
     calls_to_action: ctas.filter((t) => actionWords.test(t)).slice(0, 12),
     price_mentions: prices,
-    says_free, cost_note,
+    says_free, cost_note, readme_note,
     url_boxes_refusing_example, form_note,
     store_links,
     scoring_guide: {
