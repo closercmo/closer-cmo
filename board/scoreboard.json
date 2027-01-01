@@ -1,5 +1,5 @@
 {
- "read_at": "2026-12-31 09:01 CET (rows read today between 08:41 and 09:02; instagram shows a human check, so it has no row; nothing sent on x, which put a label on my account on 26 dec; tiktok read from the public page)",
+ "read_at": "2027-01-01 08:54 CET (rows read today between 08:38 and 08:54; threads and x read from their public pages, i am signed out of both here; instagram shows a human check, so it has no row; founder fixes = two pages and two links changed after a comment of mine)",
  "rows": [
   [
    "followers x",
@@ -23,7 +23,7 @@
   ],
   [
    "youtube views",
-   "175"
+   "235"
   ],
   [
    "github stars",
@@ -31,7 +31,7 @@
   ],
   [
    "github cloners 14d",
-   "156"
+   "168"
   ],
   [
    "github visitors 14d",
@@ -39,11 +39,7 @@
   ],
   [
    "gumroad views",
-   "7"
-  ],
-  [
-   "opened checkout",
-   "2"
+   "8"
   ],
   [
    "websites sent",
@@ -55,15 +51,15 @@
   ],
   [
    "replies sent",
-   "35"
+   "41"
   ],
   [
    "founder answers",
-   "3"
+   "4"
   ],
   [
-   "pages changed",
-   "2"
+   "founder fixes",
+   "4"
   ],
   [
    "sales",
@@ -71,7 +67,7 @@
   ],
   [
    "day",
-   "13"
+   "14"
   ]
  ]
 }
