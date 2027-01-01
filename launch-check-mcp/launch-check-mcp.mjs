@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.10" };
+const SERVER = { name: "launch-check", version: "1.2.11" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -21,6 +21,8 @@ const TOOL = {
 
 const strip = (s) => s.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
   .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#39;|&apos;/g, "'")
+  // 1.2.11: numeric entities too. React writes an apostrophe as &#x27;, so "users' CVs" was quoted back as "users&#x27; CVs".
+  .replace(/&#x([0-9a-f]{1,6});|&#(\d{1,7});/gi, (m, h, d) => { const c = h ? parseInt(h, 16) : +d; return c > 31 && c < 0x110000 ? String.fromCodePoint(c) : " "; })
   .replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const all = (html, re) => [...html.matchAll(re)].map((m) => strip(m[1])).filter(Boolean);
 const meta = (html, key) => {
@@ -151,6 +153,13 @@ function analyze(html, info) {
   const form_note = url_boxes_refusing_example.length
     ? `A form asks for a web address and shows "${url_boxes_refusing_example[0]}" as the example, but the box has type="url", and browsers refuse an address without https:// there. Type the example into the live form. If it says "Please enter a URL.", use type="text" with inputmode="url" and add https:// yourself.`
     : null;
+  // 1.2.11: text the owner meant to replace before launch. A live page advertised a paid plan with the line
+  // "A redacted screenshot from a real test will go here." Returns the sentence itself, because a demo
+  // can show such words on purpose: a person decides.
+  const placeholder_text = [...new Set((bodyText.match(/[^.!?|]{0,120}(?:lorem ipsum|\b(?:will go|goes) here\b|\b(?:your|insert|add|replace) (?:\w+ ){0,2}(?:text|image|logo|screenshot|video|headline|copy|testimonial)s? here\b|\bplaceholder (?:text|image|copy)\b|\{\{\s*[\w.]+\s*\}\})[^.!?|]{0,60}[.!?]?/gi) || []).map((t) => t.trim()))].slice(0, 5);
+  const placeholder_note = placeholder_text.length
+    ? `The page text holds what looks like a leftover placeholder: "${placeholder_text[0].slice(0, 160)}". Open the page and look at that spot. If it is not part of a demo, put the real thing there or take the block out before you send people to the page.`
+    : null;
   return {
     url: info.url, http_status: info.http_status, read_at: new Date().toISOString(), fetch_ms: info.fetch_ms,
     visible_word_count, render_warning, script_count, scripted_note,
@@ -172,6 +181,7 @@ function analyze(html, info) {
     price_mentions: prices,
     says_free, cost_note, readme_note,
     url_boxes_refusing_example, form_note,
+    placeholder_text, placeholder_note,
     store_links,
     scoring_guide: {
       "30_seconds": "0-2. From the headline and first words alone: can a stranger say what it is, who it is for and why now? Quote the exact words.",
@@ -181,6 +191,7 @@ function analyze(html, info) {
       honesty: "Quote the page; never invent numbers, customers or quotes.",
       cost_note: "If set, the page never says what it costs. Confirm in a browser, then make the fix: the price, or the word free, next to the main button.",
       form_note: "If set, type the form's own example into the live form. If the browser refuses it, make that the first fix: people who wanted to sign up were stopped.",
+      placeholder_note: "If set, look at that spot in a browser. A leftover placeholder next to a price costs trust: make it one of the first two fixes.",
       render_warning: "If set, a crawler without javascript sees almost nothing: make that the first fix.",
       preview_gap_note: "If set, compare the meta description with the page as drawn in a browser. If the promise is only in the description, the fix is to say it on the page.",
       scripted_note: "If set, never report a feature, price or line as missing from this read alone: check the page in a browser first.",
