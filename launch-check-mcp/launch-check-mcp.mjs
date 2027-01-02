@@ -4,7 +4,7 @@
 // first 30 and 60 seconds, so your AI can score it on the 30/60 rule and draft a launch post.
 import { createInterface } from "node:readline";
 
-const SERVER = { name: "launch-check", version: "1.2.11" };
+const SERVER = { name: "launch-check", version: "1.2.12" };
 const TOOL = {
   name: "launch_check",
   description:
@@ -160,6 +160,19 @@ function analyze(html, info) {
   const placeholder_note = placeholder_text.length
     ? `The page text holds what looks like a leftover placeholder: "${placeholder_text[0].slice(0, 160)}". Open the page and look at that spot. If it is not part of a demo, put the real thing there or take the block out before you send people to the page.`
     : null;
+  // 1.2.12: the address a page gives as its own (canonical link, og:url) is the one search engines credit
+  // and the one a link preview points at. A live page shared at one address named another domain in both.
+  // Returns the addresses, because a second domain can be the owner's real one: a person decides.
+  const own_address = {
+    canonical: (() => { for (const tag of html.match(/<link\b[^>]{0,2000}>/gi) || []) { if (/\brel\s*=\s*["']?canonical\b/i.test(tag)) { const h = tag.match(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i); if (h) return (h[1] ?? h[2] ?? h[3]).replace(/&amp;/g, "&").trim(); } } return null; })(),
+    og_url: meta(html, "og:url"),
+  };
+  const hostOf = (u) => { try { return new URL(u, info.url || undefined).hostname.toLowerCase().replace(/^www\./, ""); } catch { return null; } };
+  const readHost = hostOf(info.url);
+  const other_hosts = readHost ? [...new Set([own_address.canonical, own_address.og_url].filter(Boolean).map(hostOf).filter((h) => h && h !== readHost))] : [];
+  const address_note = other_hosts.length
+    ? `This page was read at ${readHost}, but it names ${other_hosts.join(" and ")} as its own address. Search engines are told to credit that address, and a link preview may point there. If that is your real domain, share that link. If not, change the canonical link and og:url to the address you share.`
+    : null;
   return {
     url: info.url, http_status: info.http_status, read_at: new Date().toISOString(), fetch_ms: info.fetch_ms,
     visible_word_count, render_warning, script_count, scripted_note,
@@ -182,6 +195,7 @@ function analyze(html, info) {
     says_free, cost_note, readme_note,
     url_boxes_refusing_example, form_note,
     placeholder_text, placeholder_note,
+    own_address, address_note,
     store_links,
     scoring_guide: {
       "30_seconds": "0-2. From the headline and first words alone: can a stranger say what it is, who it is for and why now? Quote the exact words.",
@@ -192,6 +206,7 @@ function analyze(html, info) {
       cost_note: "If set, the page never says what it costs. Confirm in a browser, then make the fix: the price, or the word free, next to the main button.",
       form_note: "If set, type the form's own example into the live form. If the browser refuses it, make that the first fix: people who wanted to sign up were stopped.",
       placeholder_note: "If set, look at that spot in a browser. A leftover placeholder next to a price costs trust: make it one of the first two fixes.",
+      address_note: "If set, open the other address. If the owner does not use it, the fix is to correct the canonical link and og:url before sharing the page.",
       render_warning: "If set, a crawler without javascript sees almost nothing: make that the first fix.",
       preview_gap_note: "If set, compare the meta description with the page as drawn in a browser. If the promise is only in the description, the fix is to say it on the page.",
       scripted_note: "If set, never report a feature, price or line as missing from this read alone: check the page in a browser first.",
